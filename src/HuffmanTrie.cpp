@@ -24,82 +24,165 @@ bool HuffmanNode::isLeaf() const {
 std::shared_ptr<HuffmanNode> buildHuffmanTree(
     const std::unordered_map<char, std::size_t>& frequencies) {
 
-    // TODO: Implement the Huffman greedy algorithm.
-    //
-    // 1. Create one leaf node for each character.
-    // 2. Insert all nodes into a min-priority queue ordered by frequency.
-    // 3. Repeatedly remove the two least-frequent nodes.
-    // 4. Create a new internal node whose frequency is their sum.
-    // 5. Insert the new node back into the priority queue.
-    // 6. Continue until only one node remains.
-    //
-    // Handle an empty frequency table and the single-character case.
-    //
-    // Do not use a sorting-based shortcut in place of the priority queue.
+         if (frequencies.empty()) {
+        return nullptr;
+    }
 
-    (void)frequencies;
+    // Compare nodes by frequency to create a min-priority queue
+    auto compare = [](const std::shared_ptr<HuffmanNode>& a,
+                      const std::shared_ptr<HuffmanNode>& b) {
+        return a->frequency > b->frequency;
+    };
 
-    throw std::logic_error("TODO: implement buildHuffmanTree");
+    std::priority_queue<
+        std::shared_ptr<HuffmanNode>,
+        std::vector<std::shared_ptr<HuffmanNode>>,
+        decltype(compare)> pq(compare);
+
+    // Create a leaf node for each character.
+    for (const auto& entry : frequencies) {
+        pq.push(std::make_shared<HuffmanNode>(
+            entry.first, entry.second));
+    }
+
+    // Combine the two least-frequent nodes
+    while (pq.size() > 1) {
+        auto left = pq.top();
+        pq.pop();
+
+        auto right = pq.top();
+        pq.pop();
+
+        auto parent = std::make_shared<HuffmanNode>(
+            left->frequency + right->frequency,
+            left,
+            right);
+
+        pq.push(parent);
+    }
+
+    return pq.top();
 }
+
 
 std::unordered_map<char, std::string> generateHuffmanCodes(
     const std::shared_ptr<HuffmanNode>& root) {
 
-    // TODO: Traverse the Huffman tree to generate codes.
-    //
-    // Convention:
-    //   left edge  -> '0'
-    //   right edge -> '1'
-    //
-    // A leaf represents one character.
-    // Store the complete bit string for each character.
-    //
-    // Special case:
-    //   If the tree contains only one character, assign a valid
-    //   non-empty code such as "0".
+     std::unordered_map<char, std::string> codes;
 
-    (void)root;
+    if (root == nullptr) {
+        return codes;
+    }
 
-    throw std::logic_error("TODO: implement generateHuffmanCodes");
+    // Recursively traverse the Huffman tree
+     std::queue<std::pair<std::shared_ptr<HuffmanNode>,
+                         std::string>> q;
+
+    q.push({root, ""});
+
+    while (!q.empty()) {
+        auto node = q.front().first;
+        std::string code = q.front().second;
+        q.pop();
+
+        if (node->isLeaf()) {
+            if (code.empty()) {
+                codes[node->character] = "0";
+            }
+            else {
+                codes[node->character] = code;
+            }
+        }
+        else {
+            if (node->left != nullptr) {
+                q.push({node->left, code + "0"});
+            }
+
+            if (node->right != nullptr) {
+                q.push({node->right, code + "1"});
+            }
+        }
+    }
+
+    return codes;
 }
 
 std::string huffmanEncode(
     const std::string& text,
     const std::unordered_map<char, std::string>& codes) {
 
-    // TODO: Replace every character with its Huffman code.
-    //
-    // The function should preserve character order and concatenate
-    // the corresponding bit strings.
-    //
-    // Throw an exception if the input contains a character for which
-    // no Huffman code exists.
+     std::string encoded;
 
-    (void)text;
-    (void)codes;
+    for (char c : text) {
+        auto it = codes.find(c);
 
-    throw std::logic_error("TODO: implement huffmanEncode");
+        if (it == codes.end()) {
+            throw std::invalid_argument("Character has no Huffman code");
+        }
+
+        encoded += it->second;
+    }
+
+    return encoded;
 }
 
 std::string huffmanDecode(
     const std::string& encoded,
     const std::shared_ptr<HuffmanNode>& root) {
 
-    // TODO: Decode the bit string by traversing the Huffman tree.
-    //
-    // '0' means move left.
-    // '1' means move right.
-    //
-    // Whenever a leaf is reached, append its character and return
-    // to the root for the next encoded character.
-    //
-    // Reject invalid bit strings.
-    // Handle the single-character tree correctly.
+    std::string decoded;
 
-    (void)encoded;
-    (void)root;
+    // An empty tree
+    if (root == nullptr) {
+        if (encoded.empty()) {
+            return decoded;
+        }
 
-    throw std::logic_error("TODO: implement huffmanDecode");
+        throw std::invalid_argument("Invalid Huffman tree");
+    }
+
+    // A tree with only one character
+    if (root->isLeaf()) {
+        for (char bit : encoded) {
+            if (bit != '0') {
+                throw std::invalid_argument("Invalid Huffman bit");
+            }
+
+            decoded += root->character;
+        }
+
+        return decoded;
+    }
+
+    auto current = root;
+
+    for (char bit : encoded) {
+        if (bit == '0') {
+            current = current->left;
+        }
+        else if (bit == '1') {
+            current = current->right;
+        }
+        else {
+            throw std::invalid_argument("Invalid Huffman bit");
+        }
+
+        if (current == nullptr) {
+            throw std::invalid_argument("Invalid Huffman code");
+        }
+
+        if (current->isLeaf()) {
+            decoded += current->character;
+            current = root;
+        }
+    }
+
+    // Incomplete code
+    if (current != root) {
+        throw std::invalid_argument("Incomplete Huffman code");
+    }
+
+    return decoded;
 }
 
 
@@ -113,60 +196,98 @@ Trie::Trie()
 
 void Trie::insert(const std::string& word) {
 
-    // TODO: Insert the word character by character.
-    //
-    // Create a child node when the required edge does not exist.
-    // Mark the final node as a complete word.
-    //
-    // Empty-string behavior should be handled consistently.
+    TrieNode* current = root.get();
 
-    (void)word;
+    for (char c : word) {
+        if (current->children.find(c) ==
+            current->children.end()) {
+
+            current->children[c] =
+                std::make_unique<TrieNode>();
+        }
+
+        current = current->children[c].get();
+    }
+
+    current->isWord = true;
 }
 
 bool Trie::contains(const std::string& word) const {
 
-    // TODO: Traverse the trie one character at a time.
-    // Return true only when the complete word was inserted.
+    const TrieNode* current = root.get();
 
-    (void)word;
+    for (char c : word) {
+        auto it = current->children.find(c);
 
-    return false;
+        if (it == current->children.end()) {
+            return false;
+        }
+
+        current = it->second.get();
+    }
+
+    return current->isWord;
 }
+
 
 bool Trie::startsWith(const std::string& prefix) const {
 
-    // TODO: Traverse the trie using the prefix.
-    // Return true if the prefix path exists.
+ 
+    const TrieNode* current = root.get();
 
-    (void)prefix;
+    for (char c : prefix) {
+        auto it = current->children.find(c);
 
-    return false;
+        if (it == current->children.end()) {
+            return false;
+        }
+
+        current = it->second.get();
+    }
+
+    return current->isWord || !current->children.empty();
 }
 
 std::vector<std::string> Trie::wordsWithPrefix(
     const std::string& prefix) const {
 
-    // TODO: Find the node representing prefix, then recursively
-    // collect all complete words below that node.
-    //
-    // Return complete words, not just suffixes.
+       std::vector<std::string> results;
 
-    (void)prefix;
+    const TrieNode* current = root.get();
 
-    return {};
+    for (char c : prefix) {
+        auto it = current->children.find(c);
+
+        if (it == current->children.end()) {
+            return results;
+        }
+
+        current = it->second.get();
+    }
+
+    collectWords(current, prefix, results);
+
+    return results;
 }
+
 
 void Trie::collectWords(
     const TrieNode* node,
     const std::string& current,
     std::vector<std::string>& results) const {
 
-    // TODO: Recursively traverse descendants of node.
-    //
-    // Add current to results when node->isWord is true.
-    // Continue through every child.
+   if (node == nullptr) {
+        return;
+    }
 
-    (void)node;
-    (void)current;
-    (void)results;
+    if (node->isWord) {
+        results.push_back(current);
+    }
+
+    for (const auto& child : node->children) {
+        collectWords(
+            child.second.get(),
+            current + child.first,
+            results);
+    }
 }
